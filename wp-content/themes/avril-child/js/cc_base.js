@@ -2,8 +2,7 @@ function cc_base() {
     function iconMap(isDark, e, path, address, array) {
         Object.assign(e.style, { textDecoration: `none`, fontSize: `16px` });
         const icon = createTag("span");
-        icon.style.backgroundPosition = array ? `-${(59 * array[0]) + 22}px -${(43 * array[1]) + (isDark ? 175 : 22)}px` : `0px 0px`;
-        Object.assign(icon.style, { margin: '0px 0px 0px 0px', display: `inline-block`, width: `45px`, height: `45px`, background: `url('` + path + address + `') no-repeat left center` });
+        Object.assign(icon.style, { margin: '0px', display: `inline-block`, width: `45px`, height: `45px`, background: `url('` + path + address + `') no-repeat left center` });
         if (array) Object.assign(icon.style, { backgroundPosition: `-${(59 * array[0]) + 22}px -${(43 * array[1]) + (isDark ? 175 : 22)}px`, backgroundSize: '320px 320px', verticalAlign: `-18px` });
         else Object.assign(icon.style, { backgroundSize: '40px 40px', verticalAlign: `-10px` });
         e.appendChild(icon);
@@ -86,7 +85,6 @@ function cc_base() {
         const link = e.src;
         if (type === "large") {
             e.className = 'cc_image';
-            e.src = link;
             e.style.width = "100%";
             e.addEventListener("dblclick", function () { image_efect(this); });
         } else {

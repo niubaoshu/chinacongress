@@ -60,16 +60,24 @@ function cc_test_extract_login_errors_stmt( $src ) {
 }
 
 /**
- * 读取被测的 functions.php 全文。
+ * 读取被测的 functions.php 及 inc/*.php 全文。
  */
 function cc_test_functions_php() {
-	$file = dirname( __DIR__ ) . '/../functions.php';
-	$src  = @file_get_contents( $file );
-	if ( false === $src ) {
-		fwrite( STDERR, "读不到 {$file}\n" );
-		exit( 2 );
+	$theme_dir = dirname( __DIR__ ) . '/..';
+	$files     = array_merge(
+		array( $theme_dir . '/functions.php' ),
+		glob( $theme_dir . '/inc/*.php' ) ?: array()
+	);
+	$chunks = array();
+	foreach ( $files as $file ) {
+		$src = @file_get_contents( $file );
+		if ( false === $src ) {
+			fwrite( STDERR, "读不到 {$file}\n" );
+			exit( 2 );
+		}
+		$chunks[] = $src;
 	}
-	return $src;
+	return implode( "\n", $chunks );
 }
 
 /**

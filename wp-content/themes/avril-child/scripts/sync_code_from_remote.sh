@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # 从线上生产服务器 (Chinacongress) 反向同步/拉取最新子主题及自主插件代码到本地工作区
-# 说明：当线上代码有更新时，使用此脚本优先拉取到本地
+# 说明：当线上代码有更新时，使用此脚本优先拉取到本地（自动遍历本地追踪的全部自研插件）
 # ==============================================================================
 
 set -euo pipefail
@@ -22,10 +22,13 @@ rsync -avz --exclude='.git' --exclude='scripts' \
   "${REMOTE_THEME_SRC}" \
   "${CHILD_THEME_SRC}/"
 
-echo "2. 同步自主研发插件 (cc-assets, cc-footer-credits)..."
-mkdir -p "${REPO_ROOT}/wp-content/plugins/cc-assets" "${REPO_ROOT}/wp-content/plugins/cc-footer-credits"
-rsync -avz "${REMOTE_PLUGINS_SRC}cc-assets/" "${REPO_ROOT}/wp-content/plugins/cc-assets/"
-rsync -avz "${REMOTE_PLUGINS_SRC}cc-footer-credits/" "${REPO_ROOT}/wp-content/plugins/cc-footer-credits/"
+echo "2. 动态同步全部自主研发插件..."
+for plugin_dir in "${REPO_ROOT}"/wp-content/plugins/*/; do
+    [ -d "${plugin_dir}" ] || continue
+    plugin="$(basename "${plugin_dir}")"
+    echo "   -> 同步插件: ${plugin}"
+    rsync -avz "${REMOTE_PLUGINS_SRC}${plugin}/" "${plugin_dir}"
+done
 
-echo "✅ 线上最新代码（子主题与自主研发插件）已成功同步回本地工作区！"
+echo "✅ 线上最新代码（子主题与全部自主研发插件）已成功同步回本地工作区！"
 echo "=========================================="

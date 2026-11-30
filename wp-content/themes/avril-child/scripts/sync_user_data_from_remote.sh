@@ -46,52 +46,15 @@ else
 fi
 
 if [ -s "${TEMP_DUMP}" ]; then
-    LOCAL_DB_NAME="${LOCAL_DB_NAME:-chinacongress}"
-    LOCAL_DB_USER="${LOCAL_DB_USER:-chinacongress}"
-    LOCAL_DB_PASS="${LOCAL_DB_PASS:-}"
-
-    # 自动创建本地数据库与用户授权
-    run_db_setup() {
-        mariadb -u root -e "CREATE DATABASE IF NOT EXISTS \`${LOCAL_DB_NAME}\` DEFAULT CHARACTER SET utf8mb4; CREATE USER IF NOT EXISTS '${LOCAL_DB_USER}'@'localhost' IDENTIFIED BY '${LOCAL_DB_PASS}'; GRANT ALL PRIVILEGES ON \`${LOCAL_DB_NAME}\`.* TO '${LOCAL_DB_USER}'@'localhost'; FLUSH PRIVILEGES;" 2>/dev/null \
-            || sudo mariadb -e "CREATE DATABASE IF NOT EXISTS \`${LOCAL_DB_NAME}\` DEFAULT CHARACTER SET utf8mb4; CREATE USER IF NOT EXISTS '${LOCAL_DB_USER}'@'localhost' IDENTIFIED BY '${LOCAL_DB_PASS}'; GRANT ALL PRIVILEGES ON \`${LOCAL_DB_NAME}\`.* TO '${LOCAL_DB_USER}'@'localhost'; FLUSH PRIVILEGES;" 2>/dev/null \
-            || true
-    }
-    run_db_setup
-
-    LOCAL_PASS_ARG=""
-    if [ -n "${LOCAL_DB_PASS}" ]; then
-        LOCAL_PASS_ARG="-p${LOCAL_DB_PASS}"
-    fi
-
-    # 预先探测可用的本地数据库连接方式，避免在管道输入流中用 || 重试导致部分 SQL 丢失或错误被吞掉
-    if mariadb -u "${LOCAL_DB_USER}" ${LOCAL_PASS_ARG} -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-        run_db() { mariadb -u "${LOCAL_DB_USER}" ${LOCAL_PASS_ARG} "${LOCAL_DB_NAME}"; }
-    elif mariadb -u root ${LOCAL_PASS_ARG} -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-        run_db() { mariadb -u root ${LOCAL_PASS_ARG} "${LOCAL_DB_NAME}"; }
-    elif sudo mariadb -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-        run_db() { sudo mariadb "${LOCAL_DB_NAME}"; }
-    else
-        echo "❌ 无法连接到本地 MariaDB 数据库 (${LOCAL_DB_NAME})！"
-        exit 1
-    fi
+    source "${SCRIPT_DIR}/lib_local_db.sh"
+    cc_local_db_init create_if_missing
 
     echo "正在导入本地 MariaDB 数据库..."
-    run_db < "${TEMP_DUMP}"
+    cc_run_db < "${TEMP_DUMP}"
     rm -f "${TEMP_DUMP}"
 
     echo "正在配置本地站点域名、导航菜单与主题配置..."
-    run_db << 'SQL'
-SET FOREIGN_KEY_CHECKS = 0;
-UPDATE wp_options SET option_value='http://localhost' WHERE option_name IN ('siteurl', 'home');
-UPDATE wp_options SET option_value='avril' WHERE option_name='template';
-UPDATE wp_options SET option_value='avril-child' WHERE option_name='stylesheet';
-INSERT INTO wp_options (option_name, option_value, autoload)
-SELECT 'theme_mods_avril-child', option_value, autoload FROM wp_options WHERE option_name='theme_mods_avril'
-ON DUPLICATE KEY UPDATE option_value=VALUES(option_value);
-UPDATE wp_postmeta SET meta_value = REPLACE(meta_value, 'https://chinacongress.net', '') WHERE meta_key = '_menu_item_url';
-UPDATE wp_postmeta SET meta_value = REPLACE(meta_value, 'http://chinacongress.net', '') WHERE meta_key = '_menu_item_url';
-SET FOREIGN_KEY_CHECKS = 1;
-SQL
+    cc_local_db_apply_localhost_options true
 
     echo "✅ 线上数据库导入及本地域名/配置同步完成。"
 else
