@@ -43,14 +43,27 @@ done
 echo "🗄️ 最新数据库快照: $(basename "${DB_FILE}")"
 echo "🔐 最新配置归档包: $(basename "${CFG_FILE}")"
 
-# 2. 清空并下载纯洁 WordPress 官方核心
-echo "1/6 正在准备本地目录并下载纯洁 WordPress 官方核心..."
+# 2. 清空旧核心并下载纯洁 WordPress 官方核心（保留现有 wp-content/uploads 以支持秒级增量同步）
+echo "1/6 正在准备本地目录并下载纯洁 WordPress 官方核心（保留已有 uploads 增量复用）..."
 mkdir -p "${LOCAL_WEB_ROOT}"
+UPLOADS_STASH=""
+if [ -d "${LOCAL_WEB_ROOT}/wp-content/uploads" ] && [ -n "$(ls -A "${LOCAL_WEB_ROOT}/wp-content/uploads" 2>/dev/null)" ]; then
+    UPLOADS_STASH="${LOCAL_WEB_ROOT}/../.cc_uploads_stash_$$"
+    mv "${LOCAL_WEB_ROOT}/wp-content/uploads" "${UPLOADS_STASH}" 2>/dev/null \
+        || sudo mv "${LOCAL_WEB_ROOT}/wp-content/uploads" "${UPLOADS_STASH}"
+fi
+
 find "${LOCAL_WEB_ROOT}" -mindepth 1 -delete 2>/dev/null \
     || rm -rf "${LOCAL_WEB_ROOT}"/* "${LOCAL_WEB_ROOT}"/.[!.]* "${LOCAL_WEB_ROOT}"/..?* 2>/dev/null \
     || sudo find "${LOCAL_WEB_ROOT}" -mindepth 1 -delete 2>/dev/null || true
 
 curl -fsSL "https://cn.wordpress.org/latest-zh_CN.tar.gz" | tar -xz -C "${LOCAL_WEB_ROOT}" --strip-components=1
+if [ -n "${UPLOADS_STASH}" ] && [ -d "${UPLOADS_STASH}" ]; then
+    mkdir -p "${LOCAL_WEB_ROOT}/wp-content"
+    rm -rf "${LOCAL_WEB_ROOT}/wp-content/uploads"
+    mv "${UPLOADS_STASH}" "${LOCAL_WEB_ROOT}/wp-content/uploads" 2>/dev/null \
+        || sudo mv "${UPLOADS_STASH}" "${LOCAL_WEB_ROOT}/wp-content/uploads"
+fi
 echo "✅ WordPress 纯洁核心安装完成"
 
 # 3. 从备份包还原 wp-config.php（保留原 SALT 与 SMTP_*，仅替换本地 DB 凭据）
@@ -141,11 +154,11 @@ bash "${SCRIPT_DIR}/sync_custom_code.sh" localhost
 echo "   -> 正在拉取 uploads 媒体库 ..."
 RCLONE_REMOTE="${RCLONE_REMOTE:-gdrive}"
 if [ $# -eq 0 ] && command -v rclone >/dev/null 2>&1 && rclone listremotes 2>/dev/null | grep -qx "${RCLONE_REMOTE}:"; then
-    echo "   ⚡ 检测到本机 rclone 远端 (${RCLONE_REMOTE}:)，直接绕过 FUSE 使用 --fast-list 并发拉取..."
-    rclone copy "${RCLONE_REMOTE}:chinacongress-backups/uploads/current" "${LOCAL_WEB_ROOT}/wp-content/uploads" \
+    echo "   ⚡ 检测到本机 rclone 远端 (${RCLONE_REMOTE}:)，直接绕过 FUSE 使用 --fast-list 增量拉取..."
+    rclone sync "${RCLONE_REMOTE}:chinacongress-backups/uploads/current" "${LOCAL_WEB_ROOT}/wp-content/uploads" \
         --fast-list --transfers 16 --checkers 16 --stats 5s --stats-one-line --stats-log-level NOTICE
 elif command -v rclone >/dev/null 2>&1; then
-    rclone copy "${GDRIVE_BACKUP_ROOT}/uploads/current" "${LOCAL_WEB_ROOT}/wp-content/uploads" \
+    rclone sync "${GDRIVE_BACKUP_ROOT}/uploads/current" "${LOCAL_WEB_ROOT}/wp-content/uploads" \
         --transfers 16 --checkers 16 --stats 5s --stats-one-line --stats-log-level NOTICE
 else
     rsync -a "${GDRIVE_BACKUP_ROOT}/uploads/current/" "${LOCAL_WEB_ROOT}/wp-content/uploads/"

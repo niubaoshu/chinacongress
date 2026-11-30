@@ -21,11 +21,11 @@ cc_local_db_init() {
         || sudo mariadb -e "${create_sql}" 2>/dev/null \
         || mariadb -u "${LOCAL_DB_USER}" -e "${create_sql}" 2>/dev/null || true
 
-    local pass_arg=""
-    [ -n "${LOCAL_DB_PASS}" ] && pass_arg="-p${LOCAL_DB_PASS}"
+    CC_LOCAL_DB_PASS_ARG=""
+    [ -n "${LOCAL_DB_PASS}" ] && CC_LOCAL_DB_PASS_ARG="-p${LOCAL_DB_PASS}"
 
-    if mariadb -u "${LOCAL_DB_USER}" ${pass_arg} -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-        cc_run_db() { mariadb -u "${LOCAL_DB_USER}" ${pass_arg} "${LOCAL_DB_NAME}"; }
+    if mariadb -u "${LOCAL_DB_USER}" ${CC_LOCAL_DB_PASS_ARG} -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
+        cc_run_db() { mariadb -u "${LOCAL_DB_USER}" ${CC_LOCAL_DB_PASS_ARG} "${LOCAL_DB_NAME}"; }
     elif mariadb -u root -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
         cc_run_db() { mariadb -u root "${LOCAL_DB_NAME}"; }
     elif sudo mariadb -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
