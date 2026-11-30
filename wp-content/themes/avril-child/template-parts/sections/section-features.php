@@ -64,7 +64,7 @@ if ( $avril_hs_feature == '1' ) {
 						}
 
 						if ( empty( $img_url ) ) {
-							$img_url = '/wp-content/uploads/2026/01/logo-1024x480.jpg';
+							$img_url = CHINACONGRESS_FALLBACK_IMAGE;
 						}
 				?>
 					<div class="av-column-4 av-md-column-6 mb-6">

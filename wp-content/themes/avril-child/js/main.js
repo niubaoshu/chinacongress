@@ -67,13 +67,12 @@ function chinacongressToast(text) {
     }, 2500);
 }
 window.chinacongressToast = chinacongressToast;
-function isCopy(text) { chinacongressToast(text); }
 function session(url) {
     const v = window.cc_assets_ver || "1.0.3";
     return url + (cc.session ? "?sessid=" + encodeURIComponent(cc.session) + "&v=" + v : "?v=" + v);
 }
-function cc_content(opt, isload, url, cc_args) {
-    if (!isload || opt=="css") return;
+function cc_content(isload, url, cc_args) {
+    if (!isload) return;
     const func = new URL(url, location.href).pathname.split('/').pop().replace(/\.js$/, "");
     if (typeof window[func] === "function") {
         if (window[func].length == 0) { window[func](); }
@@ -87,8 +86,8 @@ function lnJS(url, cc_args) {
     loaded_resources.add(fullUrl);
     const js = createTag("script");
     Object.assign(js, { type: 'text/javascript', src: fullUrl, referrerPolicy: 'no-referrer', fetchPriority: 'high', charset: 'UTF-8', async: false });
-    js.onload = () => { cc_content("js", true, url, cc_args); };
-    js.onerror = () => { cc_content("js", false, url, null); };
+    js.onload = () => { cc_content(true, url, cc_args); };
+    js.onerror = () => { cc_content(false, url, null); };
     document.head.appendChild(js);
 }
 const cc_args = [cc.links, (typeof resp !== "undefined")? resp : null];

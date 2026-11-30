@@ -139,7 +139,12 @@ chmod -R 777 "${LOCAL_WEB_ROOT}/wp-content" 2>/dev/null || true
 bash "${SCRIPT_DIR}/sync_custom_code.sh" localhost
 
 echo "   -> 正在拉取 uploads 媒体库 ..."
-if command -v rclone >/dev/null 2>&1; then
+RCLONE_REMOTE="${RCLONE_REMOTE:-gdrive}"
+if [ $# -eq 0 ] && command -v rclone >/dev/null 2>&1 && rclone listremotes 2>/dev/null | grep -qx "${RCLONE_REMOTE}:"; then
+    echo "   ⚡ 检测到本机 rclone 远端 (${RCLONE_REMOTE}:)，直接绕过 FUSE 使用 --fast-list 并发拉取..."
+    rclone copy "${RCLONE_REMOTE}:chinacongress-backups/uploads/current" "${LOCAL_WEB_ROOT}/wp-content/uploads" \
+        --fast-list --transfers 16 --checkers 16 --stats 5s --stats-one-line --stats-log-level NOTICE
+elif command -v rclone >/dev/null 2>&1; then
     rclone copy "${GDRIVE_BACKUP_ROOT}/uploads/current" "${LOCAL_WEB_ROOT}/wp-content/uploads" \
         --transfers 16 --checkers 16 --stats 5s --stats-one-line --stats-log-level NOTICE
 else
@@ -150,34 +155,10 @@ echo "✅ 自研代码与媒体库全部还原完成"
 
 # 6. 重建本地数据库并导入快照
 echo "5/6 正在重建本地 MariaDB 数据库并导入网盘 SQL 快照..."
-CREATE_DB_SQL="DROP DATABASE IF EXISTS \`${LOCAL_DB_NAME}\`; CREATE DATABASE \`${LOCAL_DB_NAME}\` DEFAULT CHARACTER SET utf8mb4; CREATE USER IF NOT EXISTS '${LOCAL_DB_USER}'@'localhost' IDENTIFIED BY '${LOCAL_DB_PASS}'; GRANT ALL PRIVILEGES ON \`${LOCAL_DB_NAME}\`.* TO '${LOCAL_DB_USER}'@'localhost'; FLUSH PRIVILEGES;"
-
-mariadb -u root -e "${CREATE_DB_SQL}" 2>/dev/null \
-    || sudo mariadb -e "${CREATE_DB_SQL}" 2>/dev/null \
-    || mariadb -u "${LOCAL_DB_USER}" -e "${CREATE_DB_SQL}" 2>/dev/null || true
-
-LOCAL_PASS_ARG=""
-[ -n "${LOCAL_DB_PASS}" ] && LOCAL_PASS_ARG="-p${LOCAL_DB_PASS}"
-
-if mariadb -u "${LOCAL_DB_USER}" ${LOCAL_PASS_ARG} -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-    run_db() { mariadb -u "${LOCAL_DB_USER}" ${LOCAL_PASS_ARG} "${LOCAL_DB_NAME}"; }
-elif mariadb -u root -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-    run_db() { mariadb -u root "${LOCAL_DB_NAME}"; }
-elif sudo mariadb -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-    run_db() { sudo mariadb "${LOCAL_DB_NAME}"; }
-else
-    echo "❌ 无法连接到本地 MariaDB！"
-    exit 1
-fi
-
-gunzip -c "${DB_FILE}" | run_db
-
-run_db << 'SQL'
-SET FOREIGN_KEY_CHECKS = 0;
-UPDATE wp_options SET option_value='http://localhost' WHERE option_name IN ('siteurl', 'home');
-UPDATE wp_options SET option_value='0' WHERE option_name='limit_login_mfa_enabled';
-SET FOREIGN_KEY_CHECKS = 1;
-SQL
+source "${SCRIPT_DIR}/lib_local_db.sh"
+cc_local_db_init recreate
+gunzip -c "${DB_FILE}" | cc_run_db
+cc_local_db_apply_localhost_options
 echo "✅ 数据库导入及本地配置适配完成"
 
 # 7. 一致性验收检查

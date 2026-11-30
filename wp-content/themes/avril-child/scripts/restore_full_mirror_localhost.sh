@@ -162,60 +162,19 @@ if [ "${SKIP_LOCAL_RESTORE:-false}" = "false" ]; then
     echo "✅ 媒体文件解压导入完成。"
 
     echo "5.2 正在自动创建本地数据库与用户授权 (${LOCAL_DB_USER})..."
-    # 使用 sudo mariadb 或 root 免密创建数据库、创建用户并授权
-    CREATE_DB_SQL="CREATE DATABASE IF NOT EXISTS \`${LOCAL_DB_NAME}\` DEFAULT CHARACTER SET utf8mb4; CREATE USER IF NOT EXISTS '${LOCAL_DB_USER}'@'localhost' IDENTIFIED BY '${LOCAL_DB_PASS}'; GRANT ALL PRIVILEGES ON \`${LOCAL_DB_NAME}\`.* TO '${LOCAL_DB_USER}'@'localhost'; FLUSH PRIVILEGES;"
-    
-    mariadb -u root -e "${CREATE_DB_SQL}" 2>/dev/null \
-        || sudo mariadb -e "${CREATE_DB_SQL}" 2>/dev/null \
-        || mariadb -u "${LOCAL_DB_USER}" -e "${CREATE_DB_SQL}" 2>/dev/null || true
+    source "${SCRIPT_DIR}/lib_local_db.sh"
+    cc_local_db_init create_if_missing
 
-    LOCAL_PASS_ARG=""
-    if [ -n "${LOCAL_DB_PASS}" ]; then
-        LOCAL_PASS_ARG="-p${LOCAL_DB_PASS}"
-    fi
-
-    # 预先探测可用的本地数据库连接方式，避免在管道输入流中用 || 重试导致部分 SQL 丢失或错误被吞掉
-    if mariadb -u "${LOCAL_DB_USER}" ${LOCAL_PASS_ARG} -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-        run_db() { mariadb -u "${LOCAL_DB_USER}" ${LOCAL_PASS_ARG} "${LOCAL_DB_NAME}"; }
-    elif mariadb -u root -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-        run_db() { mariadb -u root "${LOCAL_DB_NAME}"; }
-    elif sudo mariadb -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-        run_db() { sudo mariadb "${LOCAL_DB_NAME}"; }
-    else
-        echo "❌ 无法连接到本地 MariaDB 数据库 (${LOCAL_DB_NAME})！"
-        exit 1
-    fi
-
-    echo "5.3 正在将数据库 SQL 文件导入本地 MariaDB (chinacongress) ..."
+    echo "5.3 正在将数据库 SQL 文件导入本地 MariaDB (${LOCAL_DB_NAME}) ..."
     # 判断格式并流式导入 SQL
     if [[ "${DB_FILE}" == *.gz ]]; then
-        gunzip -c "${DB_FILE}" | run_db
+        gunzip -c "${DB_FILE}" | cc_run_db
     else
-        run_db < "${DB_FILE}"
+        cc_run_db < "${DB_FILE}"
     fi
 
     echo "5.4 正在使用 MariaDB CLI 执行本地配置与域名同步..."
-    run_db << 'SQL'
-SET FOREIGN_KEY_CHECKS = 0;
-
--- 1. 设置本地站点 URL
-UPDATE wp_options SET option_value='http://localhost' WHERE option_name IN ('siteurl', 'home');
-
--- 2. 确保激活 Avril-child 子主题
-UPDATE wp_options SET option_value='avril' WHERE option_name='template';
-UPDATE wp_options SET option_value='avril-child' WHERE option_name='stylesheet';
-
--- 3. 确保子主题 (avril-child) 在配置不存在时继承父主题 Customizer 配置
-INSERT IGNORE INTO wp_options (option_name, option_value, autoload)
-SELECT 'theme_mods_avril-child', option_value, autoload FROM wp_options WHERE option_name='theme_mods_avril';
-
--- 4. 本地 localhost 环境不开启 Limit Login Attempts Reloaded 的云端 MFA（2FA）
---    原因：LLAR MFA 需要云端 api.limitloginattempts.com 反向请求站点的 /wp-json/ 接口，
---    公网无法访问本地 http://localhost，会导致发送验证码时报 TypeError: fetch failed。
-UPDATE wp_options SET option_value='0' WHERE option_name='limit_login_mfa_enabled';
-
-SET FOREIGN_KEY_CHECKS = 1;
-SQL
+    cc_local_db_apply_localhost_options
 
     echo "✅ 本地数据库创建、导入及配置同步成功。"
 fi
