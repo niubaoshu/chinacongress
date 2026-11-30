@@ -120,6 +120,86 @@ function chinacongress_get_or_generate_video_poster( $video_src ) {
 	return '';
 }
 
+/**
+ * 从文章正文的 JS 轮播图 / 照片墙 / 图集数组中提取第一张有效图片路径。
+ * 覆盖格式：
+ * 1. 模板字符串循环（如 image_wall：`img.src = `/wp-content/uploads/..._${x}-lax.jpg``）
+ * 2. 轮播容器静态路径（image_wall / wallIntro / images_wall / carousel / slider / gallery）
+ * 3. 图集数组（imagereslibs / addPhotos 中的 `url: "/2026/07/..."`）
+ * 自动排除社交/PDF 装饰小图标，防止误抓非正文内容图。
+ */
+function chinacongress_extract_carousel_first_image( $content ) {
+	if ( empty( $content ) ) {
+		return '';
+	}
+
+	$is_decorative_icon = static function ( $path ) {
+		return (bool) preg_match(
+			'/(?:logo_128|Social-media-2023|pdf-file-icon|x_logo|tiktok_logo|Youtube_logo|图片-13\.png|congress-250|logo-1024x480)/i',
+			$path
+		);
+	};
+
+	// 1. JS 模板字符串循环（如 for (let x=1; x<=10; x++) { img.src = `/wp-content/uploads/..._${x}-lax.jpg`; }）
+	if ( preg_match( '/`([^`]*\/wp-content\/uploads\/[^`]*\$\{[^}]+\}[^`]*\.(?:jpe?g|png|webp))`/i', $content, $tm ) ) {
+		$template  = $tm[1];
+		$start_idx = '1';
+		if ( preg_match( '/for\s*\(\s*(?:let|var|const)\s+[a-zA-Z_$][\w$]*\s*=\s*(\d+)/i', $content, $fm ) ) {
+			$start_idx = $fm[1];
+		}
+		$candidates = array_unique( array( $start_idx, '1', '0' ) );
+		$upload_dir = function_exists( 'wp_upload_dir' ) ? wp_upload_dir() : null;
+		foreach ( $candidates as $idx ) {
+			$resolved = preg_replace( '/\$\{[^}]+\}/', $idx, $template );
+			if ( $is_decorative_icon( $resolved ) ) {
+				continue;
+			}
+			// 若可访问本地 uploads 目录，优先返回磁盘上真实存在的首张图
+			if ( $upload_dir && ! empty( $upload_dir['basedir'] ) && preg_match( '#/wp-content/uploads/(.+)$#i', $resolved, $rm ) ) {
+				$local_file = $upload_dir['basedir'] . '/' . rawurldecode( strtok( $rm[1], '?' ) );
+				if ( is_file( $local_file ) ) {
+					return $resolved;
+				}
+			} else {
+				return $resolved;
+			}
+		}
+		// 磁盘不存在（如纯单元测试环境）时回退返回按起始下标展开的路径
+		$fallback_resolved = preg_replace( '/\$\{[^}]+\}/', $start_idx, $template );
+		if ( ! $is_decorative_icon( $fallback_resolved ) ) {
+			return $fallback_resolved;
+		}
+	}
+
+	// 2. 图集数组模式（imagereslibs / addPhotos 中的 url: "/2026/07/xxx.png" 或 /wp-content/uploads/...）
+	if ( preg_match( '/\b(?:imagereslibs|addPhotos)\b/i', $content ) ) {
+		if ( preg_match_all( '/\burl\s*:\s*[\'"]([^\'"]+\.(?:jpe?g|png|webp))[\'"]/i', $content, $gm ) ) {
+			foreach ( $gm[1] as $raw ) {
+				if ( $is_decorative_icon( $raw ) ) {
+					continue;
+				}
+				if ( preg_match( '#^/?20\d{2}/\d{2}/#', $raw ) ) {
+					return '/wp-content/uploads/' . ltrim( $raw, '/' );
+				}
+				return $raw;
+			}
+		}
+	}
+
+	// 3. 其他 JS 轮播/照片墙静态路径（img.src = '...' / image: '...' / 数组元素中的 /wp-content/uploads/...）
+	if ( preg_match( '/\b(?:image_wall|images_wall|wallIntro|carousel|slider|swiper|gallery)\b/i', $content ) ) {
+		if ( preg_match_all( '/[\'"`]((?:https?:\/\/[^\/\'"`]+)?\/wp-content\/uploads\/[^\'"`$\s]+\.(?:jpe?g|png|webp))[\'"`]/i', $content, $sm ) ) {
+			foreach ( $sm[1] as $raw ) {
+				if ( ! $is_decorative_icon( $raw ) ) {
+					return $raw;
+				}
+			}
+		}
+	}
+
+	return '';
+}
+
 function chinacongress_get_first_image_url( $post_id = null, $size = 'medium_large' ) {
 	static $image_cache = array();
 	$post_id = $post_id ?: get_the_ID();
@@ -141,12 +221,14 @@ function chinacongress_get_first_image_url( $post_id = null, $size = 'medium_lar
 		}
 	}
 
-	// 2. 正文第一张图 / YouTube 封面 / video poster / 自动截取站内视频首帧封面
+	// 2. 正文第一张 <img> / 文章轮播图(照片墙/图集) / YouTube 封面 / video poster / 自动截取站内视频首帧封面
 	if ( empty( $url ) ) {
 		$post = get_post( $post_id );
 		if ( $post && ! empty( $post->post_content ) ) {
 			if ( preg_match( '/<img.+?src=[\'"]([^\'"]+)[\'"].*?>/i', $post->post_content, $m ) ) {
 				$url = $m[1];
+			} elseif ( $carousel_img = chinacongress_extract_carousel_first_image( $post->post_content ) ) {
+				$url = $carousel_img;
 			} elseif ( $yt_id = chinacongress_extract_youtube_id( $post->post_content ) ) {
 				$url = 'https://img.youtube.com/vi/' . $yt_id . '/hqdefault.jpg';
 			} elseif ( preg_match( '/(?:<video[^>]+poster=|\[cc_video[^\]]+poster=)[\'"]([^\'"]+)[\'"]/i', $post->post_content, $v_m ) ) {
