@@ -5,9 +5,22 @@
 
 cc_local_db_init() {
     local mode="${1:-create_if_missing}" # create_if_missing | recreate
+    local wp_cfg="${LOCAL_WEB_PATH:-/srv/http/my_site_name}/wp-config.php"
+    if [ -z "${LOCAL_DB_PASS:-}" ] && [ -r "${wp_cfg}" ] && command -v php >/dev/null 2>&1; then
+        LOCAL_DB_NAME="${LOCAL_DB_NAME:-$(php -r 'preg_match("/define\(\s*[\x27\"]DB_NAME[\x27\"]\s*,\s*[\x27\"]([^\x27\"]*)[\x27\"]/", file_get_contents($argv[1]), $m); echo $m[1] ?? "";' "${wp_cfg}")}"
+        LOCAL_DB_USER="${LOCAL_DB_USER:-$(php -r 'preg_match("/define\(\s*[\x27\"]DB_USER[\x27\"]\s*,\s*[\x27\"]([^\x27\"]*)[\x27\"]/", file_get_contents($argv[1]), $m); echo $m[1] ?? "";' "${wp_cfg}")}"
+        LOCAL_DB_PASS="$(php -r 'preg_match("/define\(\s*[\x27\"]DB_PASSWORD[\x27\"]\s*,\s*[\x27\"]([^\x27\"]*)[\x27\"]/", file_get_contents($argv[1]), $m); echo $m[1] ?? "";' "${wp_cfg}")"
+    fi
     LOCAL_DB_NAME="${LOCAL_DB_NAME:-chinacongress}"
     LOCAL_DB_USER="${LOCAL_DB_USER:-chinacongress}"
     LOCAL_DB_PASS="${LOCAL_DB_PASS:-}"
+
+    # create_if_missing 模式下若目标库与本地 wp-config 账号已可直接连通，跳过 root/sudo 建库步骤
+    if [ "${mode}" = "create_if_missing" ] \
+        && MYSQL_PWD="${LOCAL_DB_PASS}" mariadb -u "${LOCAL_DB_USER}" -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
+        cc_run_db() { MYSQL_PWD="${LOCAL_DB_PASS}" mariadb -u "${LOCAL_DB_USER}" "${LOCAL_DB_NAME}"; }
+        return 0
+    fi
 
     local create_sql
     if [ "${mode}" = "recreate" ]; then
@@ -19,13 +32,10 @@ cc_local_db_init() {
 
     mariadb -u root -e "${create_sql}" 2>/dev/null \
         || sudo mariadb -e "${create_sql}" 2>/dev/null \
-        || mariadb -u "${LOCAL_DB_USER}" -e "${create_sql}" 2>/dev/null || true
+        || MYSQL_PWD="${LOCAL_DB_PASS}" mariadb -u "${LOCAL_DB_USER}" -e "${create_sql}" 2>/dev/null || true
 
-    CC_LOCAL_DB_PASS_ARG=""
-    [ -n "${LOCAL_DB_PASS}" ] && CC_LOCAL_DB_PASS_ARG="-p${LOCAL_DB_PASS}"
-
-    if mariadb -u "${LOCAL_DB_USER}" ${CC_LOCAL_DB_PASS_ARG} -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
-        cc_run_db() { mariadb -u "${LOCAL_DB_USER}" ${CC_LOCAL_DB_PASS_ARG} "${LOCAL_DB_NAME}"; }
+    if MYSQL_PWD="${LOCAL_DB_PASS}" mariadb -u "${LOCAL_DB_USER}" -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
+        cc_run_db() { MYSQL_PWD="${LOCAL_DB_PASS}" mariadb -u "${LOCAL_DB_USER}" "${LOCAL_DB_NAME}"; }
     elif mariadb -u root -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then
         cc_run_db() { mariadb -u root "${LOCAL_DB_NAME}"; }
     elif sudo mariadb -e "SELECT 1;" "${LOCAL_DB_NAME}" >/dev/null 2>&1; then

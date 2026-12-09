@@ -25,6 +25,7 @@ Version: 1.0.0
  * 12. 文章落款与社交图标区域 (Article Annotation & Social Icons)
  * 13. 文章排版与短视频组件 (Article Components & Short Video)
  * 14. 文章底部社交分享与一键复制组件 (Post Share Bar)
+ * 15. 顶部导航栏桌面端菜单间距与自适应 (Desktop Header Menu Spacing)
  * ============================================================================== */
 
 /* 1. 锁定全站统一强调色为标准蓝 (#3a75a1) 与现代系统字体栈 */
@@ -832,6 +833,7 @@ oc {
 
 /* ==============================================================================
  * 14. 文章底部社交分享与一键复制组件 (Post Share Bar)
+ * 15. 顶部导航栏桌面端菜单间距与自适应 (Desktop Header Menu Spacing)
  * ============================================================================== */
 .post-share-bar {
     margin-top: 35px;
@@ -916,4 +918,46 @@ oc {
     z-index: 10;
     opacity: 0.6;
     pointer-events: none;
+}
+
+/* ==============================================================================
+ * 15. 顶部导航栏桌面端菜单间距与自适应 (Desktop Header Menu Spacing)
+ * 说明：适度收紧主菜单项左右内边距与下拉箭头位置，避免 6 项全带子菜单时向左挤压 Logo，
+ *       并兼容 992px–1199px 中等桌面屏幕单行不折行。
+ * ============================================================================== */
+@media (min-width: 992px) {
+    .navbar-area .menubar .menu-wrap > li > a {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .navbar-area .menubar ul.menu-wrap > li.dropdown > a {
+        padding-right: 32px;
+    }
+
+    .navbar-area .menubar .menu-wrap > li.dropdown > a::before {
+        right: 14px;
+        font-size: 18px;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1199px) {
+    .navbar-area .logo img {
+        max-width: 190px !important;
+    }
+
+    .navbar-area .menubar .menu-wrap > li > a {
+        font-size: 17px !important;
+        padding-left: 9px;
+        padding-right: 9px;
+    }
+
+    .navbar-area .menubar ul.menu-wrap > li.dropdown > a {
+        padding-right: 23px;
+    }
+
+    .navbar-area .menubar .menu-wrap > li.dropdown > a::before {
+        right: 8px;
+        font-size: 14px;
+    }
 }

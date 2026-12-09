@@ -22,7 +22,7 @@ echo "=========================================="
 # 1. 增量同步线上媒体资源文件 wp-content/uploads/
 echo "1. 正在增量同步线上媒体资源库 (wp-content/uploads/) ..."
 mkdir -p "${LOCAL_WEB_PATH}/wp-content/uploads"
-rsync -avz --no-o --no-g \
+rsync -avz --no-o --no-g --no-p --omit-dir-times \
   "${REMOTE_HOST}:${REMOTE_PATH}/wp-content/uploads/" \
   "${LOCAL_WEB_PATH}/wp-content/uploads/"
 echo "✅ 媒体文件增量同步完成。"
