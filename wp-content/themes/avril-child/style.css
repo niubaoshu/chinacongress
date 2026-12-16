@@ -878,7 +878,7 @@ oc {
 .post-share-wa { background-color: #25d366 !important; }
 .post-share-cp { background-color: #6c757d !important; }
 
-/* 文章底部互动推广卡片：与正文及分享栏等宽对齐，柔和边框融入全站卡片视觉体系 */
+/* 文章底部互动推广卡片：桌面端与正文及分享栏等宽对齐，手机端恢复 -19px 负边距避免底部元素拥挤重叠 */
 #congress_promote {
     margin-top: 28px;
 }
@@ -889,6 +889,14 @@ oc {
     border: 1px solid #dce6f0 !important;
     border-radius: 10px !important;
     box-shadow: 0 4px 16px rgba(58, 117, 161, 0.08) !important;
+}
+
+@media (max-width: 767px) {
+    #congress_promote > div {
+        margin: 0 -19px !important;
+        width: calc(100% + 38px) !important;
+        border-radius: 6px !important;
+    }
 }
 
 #congress_promote .duration {
