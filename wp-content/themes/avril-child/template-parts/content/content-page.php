@@ -49,7 +49,7 @@
 				let articleText = '';
 				if (contentEl) {
 					const clone = contentEl.cloneNode(true);
-					clone.querySelectorAll('.post-share-bar, .post-title, .post-meta').forEach(el => el.remove());
+					clone.querySelectorAll('.post-share-bar, .post-title, .post-meta, #congress_promote, script, style').forEach(el => el.remove());
 					articleText = clone.innerText.trim();
 				}
 				const text = title + (articleText ? '\n\n' + articleText : '') + '\n\n文章链接：' + window.location.href;
@@ -74,6 +74,15 @@
 			}
 			</script>
 			<?php
+			// 文章详情页底部自动挂载互动推广卡片（位于分享/复制文本栏下方；支持 <!-- cc:no-promote --> 单篇隐藏）
+			$cc_promote_state = function_exists( 'chinacongress_get_promote_state' )
+				? chinacongress_get_promote_state( get_the_ID() )
+				: array( 'render_div' => false );
+			if ( ! empty( $cc_promote_state['render_div'] ) ) :
+			?>
+			<div id="congress_promote"></div>
+			<?php
+			endif;
 			endif; 
 		?> 
 	</div>

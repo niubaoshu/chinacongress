@@ -8,6 +8,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 // ==============================================================================
 
 /**
+ * 判断当前文章详情页是否启用底部互动推广卡片 (#congress_promote)
+ * - 支持在正文中加入 <!-- cc:no-promote --> 单篇关闭；
+ * - 若文章正文仍手工内联旧版 promote.start(...)，自动避让防止全局 const 重复声明报错。
+ */
+function chinacongress_get_promote_state( $post_id = null ) {
+    if ( ! is_single() ) {
+        return array( 'enqueue' => false, 'render_div' => false );
+    }
+    $post_id = $post_id ?: get_queried_object_id();
+    $content = $post_id ? (string) get_post_field( 'post_content', $post_id ) : '';
+    if ( preg_match( '/<!--\s*cc:no-promote\s*-->/', $content ) || false !== strpos( $content, 'promote.start(' ) ) {
+        return array( 'enqueue' => false, 'render_div' => false );
+    }
+    $has_div = (bool) preg_match( '/\bid\s*=\s*["\']congress_promote["\']/i', $content );
+    return array(
+        'enqueue'    => true,
+        'render_div' => ! $has_div,
+    );
+}
+
+/**
  * 1. 加载父主题样式、子主题样式及 FontAwesome 4.6.3 本地矢量图标兜底库
  */
 add_action( 'wp_enqueue_scripts', 'avril_child_enqueue_styles', 20 );
@@ -27,6 +48,19 @@ function avril_child_enqueue_styles() {
 
     // 3. 加载子主题自带的永久 FontAwesome 4.6.3 字体图标库（解决 CDN 丢失问题）
     wp_enqueue_style( 'avril-child-fontawesome', get_stylesheet_directory_uri() . '/assets/css/fonts/font-awesome/css/font-awesome.min.css', array(), '4.6.3' );
+
+    // 4. 文章详情页底部互动推广动态脚本（支持 <!-- cc:no-promote --> 单篇关闭，并自动避让旧内联脚本）
+    $promote_state = chinacongress_get_promote_state();
+    $promote_js    = get_stylesheet_directory() . '/js/congress_promote.js';
+    if ( $promote_state['enqueue'] && file_exists( $promote_js ) ) {
+        wp_enqueue_script(
+            'cc-congress-promote',
+            get_stylesheet_directory_uri() . '/js/congress_promote.js',
+            array(),
+            (string) filemtime( $promote_js ),
+            true
+        );
+    }
 }
 
 // 彻底移除父主题加载的外部 Google 字体 (Poppins)
