@@ -16,6 +16,15 @@ add_action( 'wp_footer', function () {
     ?>
     <style>
     .cc-election-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+    .main-slider .item.cc-election-item .theme-content h1,
+    .main-slider .item.cc-election-item .theme-content h1 span {
+        color: #fff !important;
+    }
+    .main-slider .item.cc-election-item .theme-content h1 {
+        text-shadow: 1px 0 0 rgba(0,30,90,.65), -1px 0 0 rgba(0,30,90,.65),
+                     0 1px 0 rgba(0,30,90,.65), 0 -1px 0 rgba(0,30,90,.65),
+                     0 2px 12px rgba(0,20,80,.45);
+    }
     </style>
     <script>
     (function () {
