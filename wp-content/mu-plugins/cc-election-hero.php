@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: CC Election Hero Buttons
- * Description: 首页选举图为轮播第一张（无字背景图+主题飘入文字）时，在文字下方叠加四个入口按钮，随原机制飘入；轮播可手动切换、不自动轮换。
+ * Description: 首页选举图为轮播第一张（无字背景图+主题飘入文字）时，在文字下方叠加四个入口按钮，随原机制飘入；轮播自动轮换、可手动切换。
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
@@ -60,16 +60,6 @@ add_action( 'wp_footer', function () {
             });
             content.appendChild(bar);
         });
-        if (window.jQuery) {
-            var killAutoplay = function () {
-                var $s = jQuery('.main-slider');
-                var owl = $s.data('owl.carousel');
-                if (owl && owl.settings) { owl.settings.autoplay = false; }
-                $s.trigger('stop.owl.autoplay');
-            };
-            jQuery('.main-slider').on('initialized.owl.carousel', killAutoplay);
-            jQuery(function () { killAutoplay(); setTimeout(killAutoplay, 600); });
-        }
     })();
     </script>
     <?php
