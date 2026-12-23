@@ -15,7 +15,14 @@ add_action( 'wp_footer', function () {
     );
     ?>
     <style>
-    .cc-election-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+    .cc-election-buttons {
+        display: grid; grid-template-columns: repeat(4, max-content); justify-content: start;
+        gap: 12px; margin-top: 22px; width: max-content; max-width: 92vw;
+    }
+    .cc-election-buttons a { white-space: nowrap; }
+    @media (max-width: 820px) {
+        .cc-election-buttons { grid-template-columns: repeat(2, max-content); }
+    }
     .main-slider .item.cc-election-item .theme-content h1,
     .main-slider .item.cc-election-item .theme-content h1 span {
         color: #fff !important;
