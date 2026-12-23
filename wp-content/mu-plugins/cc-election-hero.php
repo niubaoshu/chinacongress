@@ -33,6 +33,11 @@ add_action( 'wp_footer', function () {
         transition: background .2s ease, transform .2s ease;
     }
     .cc-election-buttons a:hover { background: rgba(0, 64, 160, .92); transform: translateY(-1px); }
+    @media (min-width: 769px) and (max-width: 1200px) {
+        .cc-election-buttons { bottom: 72px; gap: 8px; }
+        .cc-election-buttons a { padding: 8px 16px; font-size: 14px; }
+        .main-slider .owl-dots { bottom: 40px !important; }
+    }
     @media (max-width: 768px) {
         .main-slider .item { min-height: 50vw !important; }
         .main-slider .item.cc-election-item {
