@@ -30,3 +30,8 @@ wp-content/plugins/*
 !wp-content/plugins/cc-assets/
 !wp-content/plugins/cc-contact-link/
 !wp-content/plugins/cc-footer-credits/
+
+# 追踪首页轮播 mu-plugin
+!wp-content/mu-plugins/
+wp-content/mu-plugins/*
+!wp-content/mu-plugins/cc-election-hero.php
