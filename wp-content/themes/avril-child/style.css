@@ -1024,3 +1024,27 @@ oc {
     .post-content strong, .post-content b { font-size: inherit; line-height: inherit; }
     .post-content blockquote { font-size: 16px; line-height: 1.7; }
 }
+
+/* 文章 Mobile 区块（2026-12-25）：范围限文章页，仅 CSS */
+@media screen and (max-width: 767px) {
+    .post-content .main_post_image_mask { margin: 0 -20px 30px -20px; }
+    .post-content .cc_caption { margin: 0 -10px; }
+    .post-content .cc_caption ul { font-size: 18px; padding: 0 16px; font-weight: 600; }
+    .post-content .cc_caption li { padding-left: 24px; font-size: 16px; line-height: 1.5; }
+    .post-content .cc_contact { margin-bottom: 20px; }
+    .post-content .cc_contact .title { margin: 40px -10px 10px -10px; padding: 0 16px; font-size: 14px; }
+    .post-content .cc_contact a { margin-top: 6px; font-size: 16px; }
+    .post-content .cc_contact img { margin-right: 8px; width: 18px; height: 18px; }
+}
+
+/* 内联尺寸抽类（2026-12-25，5084/4960/4955/4934）：PC 原样，手机缩小 */
+.post-content .cc-inline-title { font-size: 22px; font-weight: bold; margin: 10px 0 30px; text-align: left; }
+.post-content .cc-inline-subtitle { font-size: 22px; width: 100%; text-align: left; }
+.post-content .cc-inline-img { position: relative; left: -28px; width: 300px; max-width: 100%; }
+.post-content .cc-inline-block { margin: 20px 0 50px; font-size: 16px; }
+@media screen and (max-width: 767px) {
+    .post-content .cc-inline-title, .post-content .cc-inline-subtitle { font-size: 19px; }
+    .post-content .cc-inline-title { margin: 8px 0 20px; }
+    .post-content .cc-inline-img { left: 0; width: 100%; max-width: 300px; }
+    .post-content .cc-inline-block { margin: 14px 0 32px; font-size: 15px; }
+}
