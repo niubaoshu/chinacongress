@@ -980,3 +980,47 @@ oc {
         font-size: 14px;
     }
 }
+
+/* 文章标题 h1-h6 字号锁定（2026-12-23）：写在子主题，父主题更新/编辑器全局样式不覆盖 */
+.post-content h1 { font-size: 38px; line-height: 1.2; }
+.post-content h2 { font-size: 34px; line-height: 1.2; }
+.post-content h3 { font-size: 30px; line-height: 1.2; }
+.post-content h4 { font-size: 26px; line-height: 1.2; }
+.post-content h5 { font-size: 20px; line-height: 1.2; }
+.post-content h6 { font-size: 18px; line-height: 1.2; }
+
+/* 文章正文行高锁定（2026-12-23）：统一 1.75，覆盖内联 1.9 等写法 */
+.post-content, .post-content p, .post-content li { line-height: 1.75 !important; }
+
+/* 手机端标题缩小（2026-12-23）：≤768px 整套降一档，避免标题过大 */
+@media (max-width: 768px) {
+    .post-content h1 { font-size: 28px; }
+    .post-content h2 { font-size: 26px; }
+    .post-content h3 { font-size: 23px; }
+    .post-content h4 { font-size: 21px; }
+    .post-content h5 { font-size: 19px; }
+    .post-content h6 { font-size: 17px; }
+}
+
+/* 大事记副标题 .timeline-sub（2026-12-23）：PC 18px / 手机 15px，斜体左对齐 */
+.post-content .timeline-sub { font-size: 18px; font-style: italic; text-align: left; }
+@media (max-width: 768px) {
+    .post-content .timeline-sub { font-size: 15px; }
+}
+
+/* 手机端文章排版同步缩小（2026-12-24）：字号/行高/间距整套，PC 不变 */
+@media (max-width: 768px) {
+    .post-content h1, .post-content h2, .post-content h3,
+    .post-content h4, .post-content h5, .post-content h6 {
+        line-height: 1.25;
+        margin-top: 1em;
+        margin-bottom: 0.5em;
+    }
+    .post-content p, .post-content li {
+        font-size: 16px;
+        line-height: 1.7 !important;
+    }
+    .post-content p { margin: 12px 0 10px; }
+    .post-content strong, .post-content b { font-size: inherit; line-height: inherit; }
+    .post-content blockquote { font-size: 16px; line-height: 1.7; }
+}
