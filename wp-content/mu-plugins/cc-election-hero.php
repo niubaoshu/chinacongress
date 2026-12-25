@@ -60,6 +60,13 @@ add_action( 'wp_footer', function () {
             });
             content.appendChild(bar);
         });
+
+        var refreshSlider = function () {
+            if (window.jQuery) jQuery('.main-slider').trigger('refresh.owl.carousel');
+        };
+        window.addEventListener('orientationchange', function () { setTimeout(refreshSlider, 300); });
+        var resizeTimer;
+        window.addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(refreshSlider, 300); });
     })();
     </script>
     <?php

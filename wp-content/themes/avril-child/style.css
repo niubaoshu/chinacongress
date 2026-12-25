@@ -1048,3 +1048,15 @@ oc {
     .post-content .cc-inline-img { left: 0; width: 100%; max-width: 300px; }
     .post-content .cc-inline-block { margin: 14px 0 32px; font-size: 15px; }
 }
+
+/* 首页飘窗旋转黑条修复（2026-12-25）：高度按 2:1 锁定，旋转后不留黑条 */
+@media (max-width: 991px) {
+    .main-slider .owl-item .item {
+        min-height: 0 !important;
+        aspect-ratio: 2 / 1;
+        padding: 0 !important;
+    }
+    .main-slider .owl-stage-outer,
+    .main-slider .owl-stage { height: auto !important; }
+    .main-slider .theme-slider { height: 100%; }
+}
