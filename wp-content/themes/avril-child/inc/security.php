@@ -149,3 +149,14 @@ function chinacongress_fix_lostpassword_text( $translated, $text, $domain ) {
 	}
 	return $translated;
 }
+
+/**
+ * 7. 栏目改名旧链接跳转：《候选人观点》→《候选人宣言》（2026-12-30）
+ */
+add_action( 'template_redirect', function() {
+	$path = isset( $_SERVER['REQUEST_URI'] ) ? urldecode( wp_parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ) ) : '';
+	if ( '/archives/category/选举专栏/候选人观点' === rtrim( $path, '/' ) ) {
+		wp_safe_redirect( home_url( '/archives/category/选举专栏/候选人宣言' ), 301 );
+		exit;
+	}
+}, 1 );
